@@ -13,6 +13,16 @@ if(u.pathname==='/documents'&&req.method==='POST'){
 const d=await req.json();const val=k=>String(d[k]??'').slice(0,250),num=k=>{const n=Number(String(d[k]??0).replace(',','.'));if(!Number.isFinite(n))throw Error('Montant invalide : '+k);return n};if(!val('client')||!val('vehicule')||!val('voie')||!/^\d{5}$/.test(val('cp'))||!val('ville'))return json({error:'Client, véhicule et adresse complète requis'},400);
 const asset=async p=>new Uint8Array(await (await env.ASSETS.fetch(new Request(new URL(p,u)))).arrayBuffer());const pdf=await PDFDocument.load(await asset('/templates/mandat.pdf'));const page=pdf.getPages()[0],font=await pdf.embedFont(StandardFonts.Helvetica);page.drawRectangle({x:285,y:page.getHeight()-628,width:85,height:14,color:rgb(1,1,1)});
 for(const [x,y,s] of [[111,162,val('client')],[105,208,val('numero')],[199,208,val('voie')],[105,254,val('cp')],[205,254,val('ville')],[450,254,'FRANCE'],[114,299,'NOVELLIPSE'],[405,301,'8 2 7 8 7 6 2 5 1 0 0 0 4 8'],[110,369,'Immatriculation véhicule neuf'],[118,427,/^LEXUS\b/i.test(val('vehicule'))?'LEXUS':'TOYOTA'],[135,478,val('vin_neuf')]])if(s)page.drawText(s.replace(/[^\x20-\x7e\u00a0-\u00ff]/g,' '),{x,y:page.getHeight()-y,size:9,font});
-const z=unzipSync(await asset('/templates/mad.xlsx'));const path='xl/worksheets/sheet1.xml';let sheet=strFromU8(z[path]);const values={A8:'Date : '+val('date'),E8:val('client'),A10:'VN – '+val('vehicule'),E46:'À Antibes le ',C38:num('cv'),D14:num('accessoires')/1.2,D23:num('assurance')};for(const [c,k] of Object.entries({F14:'accessoires',F16:'plaques',F17:'bac',F18:'club',F19:'dossier',F21:'roole',F22:'traitement',F23:'assurance',F35:'carburant',F36:'redevance',F37:'taxe',F39:'cg'}))values[c]=num(k);for(const [c,k] of Object.entries({A21:'lib_roole',A22:'lib_traitement',A23:'lib_assurance'}))if(val(k))values[c]=val(k);
+const z=unzipSync(await asset('/templates/mad.xlsx'));const path='xl/worksheets/sheet1.xml';let sheet=strFromU8(z[path]);const values={A8:'Date : '+val('date'),E8:val('client'),A10:'VN – '+val('vehicule'),E46:'À Antibes le ',C38:num('cv')};
+const round=n=>Math.round((n+Number.EPSILON)*100)/100;
+let ht=0,ttc=0;
+for(const [row,k] of [[14,'accessoires'],[16,'plaques'],[17,'bac'],[18,'club'],[19,'dossier'],[21,'roole'],[22,'traitement'],[23,'assurance']]){
+ const t=num(k), h=round(k==='assurance'?t:t/1.2);
+ values['D'+row]=t===0?'':h; values['F'+row]=t===0?'':t;
+ if(t===0)values['A'+row]=''; else if(val('lib_'+k))values['A'+row]=val('lib_'+k);
+ if(row===19&&t===0)values.A20=''; ht+=h;ttc+=t;
+}
+let extras=0;for(const [row,k] of [[35,'carburant'],[36,'redevance'],[37,'taxe'],[39,'cg']]){const t=num(k);values['F'+row]=t===0?'':t;if(t===0)values['A'+row]='';extras+=t;}
+values.D33=round(ht);values.F33=round(ttc);values.F43=round(ttc+extras);
 for(const [c,v] of Object.entries(values)){const re=new RegExp('<c\\b(?=[^>]*\\br="'+c+'")[^>]*(?:/>|>[\\s\\S]*?</c>)');if(!re.test(sheet))throw Error('Cellule absente : '+c);sheet=sheet.replace(re,m=>{const tag=m.split('>')[0].replace(/\/$/,'').replace(/\s+t="[^"]*"/,'');return tag+(typeof v==='string'?' t="inlineStr"><is><t>'+xml(v)+'</t></is></c>':'><v>'+v+'</v></c>')})}z[path]=strToU8(sheet);const bundle=zipSync({'01_Mandat.pdf':await pdf.save(),'02_MAD.xlsx':zipSync(z)});return new Response(bundle,{headers:{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="SELLENS_dossier.zip"','Cache-Control':'no-store'}});
 }return env.ASSETS.fetch(req)}catch(e){return json({error:String(e.message||e)},500)}}};
