@@ -1,0 +1,1 @@
+{"name":"sellens-commandes","private":true,"type":"module","scripts":{"dev":"wrangler dev","deploy":"wrangler deploy"},"dependencies":{"pdf-lib":"^1.17.1","fflate":"^0.8.2"},"devDependencies":{"wrangler":"^4.0.0"}}
