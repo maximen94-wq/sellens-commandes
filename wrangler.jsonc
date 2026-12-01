@@ -1,1 +1,17 @@
-{"name":"sellens-commandes","main":"worker.js","compatibility_date":"2026-11-27","assets":{"directory":"./public","binding":"ASSETS","run_worker_first":true}}
+{
+  "name": "sellens-commandes",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-27",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "sellens-commercial",
+      "database_id": "f23721ae-4d8f-4205-b4eb-4c329e886540"
+    }
+  ]
+}
