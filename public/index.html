@@ -7,7 +7,8 @@ function parse(lines){
  const pick=(r)=>t.match(r)?.[1]?.trim()||'';
  d.commande=pick(/n[°ºo]\s*(B-\d+-\d+)/i); d.date=pick(/Date\s*:\s*(\d{2}\/\d{2}\/\d{4})/i);
  const ci=lines.findIndex(l=>/\b(?:MME\.?|M\.|MONSIEUR|MADAME)\s+[A-ZÀ-Ö]/i.test(l));
- if(ci>=0){d.client=lines[ci].match(/\b(?:MME\.?|M\.|MONSIEUR|MADAME)\s+.+$/i)?.[0].trim()||''; const addr=lines[ci+1]?.split(/\s{2,}/).at(-1)?.trim()||''; const m=addr.match(/^(\d+\s*(?:bis|ter)?)[ ]+(.+)$/i); if(m){d.numero=m[1];d.voie=m[2]}else d.voie=addr; const city=lines[ci+2]?.split(/\s{2,}/).at(-1)?.trim().match(/^(\d{5})\s+(.+)$/);if(city){d.cp=city[1];d.ville=city[2]}}
+ if(ci>=0){d.client=lines[ci].match(/\b(?:MME\.?|M\.|MONSIEUR|MADAME)\s+.+$/i)?.[0].trim()||''; const addr=lines[ci+1]?.split(/\s{2,}/).at(-1)?.trim()||''; const m=addr.match(/^(\d+[A-Z]?(?:\s+(?:bis|ter))?)\s+(.+)$/i); if(m){d.numero=m[1];d.voie=m[2]}else d.voie=addr; for(const raw of lines.slice(ci+2,ci+6)){const line=raw.replace(/[\u00a0\u202f]/g,' ').trim(); const matches=[...line.matchAll(/(?:^|\s)(\d{5})\s+([\p{L}][\p{L}\s'’.-]*?)(?=\s+\d{5}\s+|$)/gu)]; if(matches.length){const city=matches.at(-1); if(matches.length===1 && /^\d{5}\s/.test(line) && /\s{2,}/.test(line) && !/^\d{5}\s+[^\d]+$/.test(line))continue; d.cp=city[1];d.ville=city[2].trim().replace(/\s+/g,' ');break;}}}
+
  d.vehicule=pick(/^\s*((?:TOYOTA|LEXUS)\s+.+?)\s+Couleur\s*:/im); d.cv=pick(/Puissance administrative\s*:\s*(\d+)/i);
  const section=t;
  const rows=section.split('\n').map(x=>x.replace(/[\u00a0\u202f]/g,' ').trim());
