@@ -1,1 +1,18 @@
-{"name":"sellens-commandes","private":true,"type":"module","scripts":{"dev":"wrangler dev","deploy":"wrangler deploy"},"dependencies":{"pdf-lib":"^1.17.1","fflate":"^0.8.2"},"devDependencies":{"wrangler":"^4.0.0"}}
+{
+  "name": "sellens-commandes",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "postinstall": "node -e \"const f=require('fs');f.mkdirSync('public/vendor',{recursive:true});for(const n of ['pdf.mjs','pdf.worker.mjs'])f.copyFileSync('node_modules/pdfjs-dist/legacy/build/'+n,'public/vendor/'+n)\""
+  },
+  "dependencies": {
+    "pdf-lib": "^1.17.1",
+    "fflate": "^0.8.2",
+    "pdfjs-dist": "4.10.38"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
