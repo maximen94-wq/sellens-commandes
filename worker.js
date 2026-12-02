@@ -36,7 +36,17 @@ if(u.pathname==='/api/non-gage'){
 }
 if(u.pathname==='/campaigns'){
 if(!env.DB)return json({error:'Base D1 non configurée'},503);
-if(req.method==='GET')return json((await env.DB.prepare('SELECT * FROM campaigns ORDER BY start DESC,id DESC').all()).results);
+if(req.method==='GET'){
+ const asset=await env.ASSETS.fetch(new Request(new URL('/commercial-historique.json',u)));
+ if(!asset.ok)throw Error('Référentiel intégré indisponible');
+ const bundled=await asset.json();
+ const existing=(await env.DB.prepare('SELECT * FROM campaigns ORDER BY start DESC,id DESC').all()).results;
+ const key=r=>JSON.stringify([r.model,r.code,r.kind,Number(r.value),r.start,r.end,r.source,r.conditions||'']);
+ const known=new Set(existing.map(key));
+ const missing=bundled.filter(r=>{const k=key(r);if(known.has(k))return false;known.add(k);return true;});
+ for(let i=0;i<missing.length;i+=50){await env.DB.batch(missing.slice(i,i+50).map(r=>env.DB.prepare('INSERT INTO campaigns(model,code,kind,value,start,end,source,conditions) SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM campaigns WHERE model=? AND code=? AND kind=? AND value=? AND start=? AND end=? AND source=? AND conditions=?)').bind(r.model,r.code,r.kind,Number(r.value),r.start,r.end,r.source,r.conditions||'',r.model,r.code,r.kind,Number(r.value),r.start,r.end,r.source,r.conditions||'')));}
+ return json((await env.DB.prepare('SELECT * FROM campaigns ORDER BY start DESC,id DESC').all()).results);
+}
 if(req.method==='POST'){const rows=await req.json();if(!Array.isArray(rows)||rows.length>500)throw Error('Liste invalide');for(const r of rows){if(!r.model||!r.code||!r.source||!/^\d{4}-\d{2}-\d{2}$/.test(r.start)||!/^\d{4}-\d{2}-\d{2}$/.test(r.end)||r.end<r.start||!['rate','aid','charte'].includes(r.kind)||!Number.isFinite(Number(r.value))||Number(r.value)<0)throw Error('Campagne invalide');}await env.DB.batch(rows.map(r=>env.DB.prepare('INSERT INTO campaigns(model,code,kind,value,start,end,source,conditions) SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM campaigns WHERE model=? AND code=? AND kind=? AND value=? AND start=? AND end=? AND source=? AND conditions=?)').bind(r.model,r.code,r.kind,Number(r.value),r.start,r.end,r.source,r.conditions||'',r.model,r.code,r.kind,Number(r.value),r.start,r.end,r.source,r.conditions||'')));return json({ok:true});}}
 if(u.pathname==='/company'&&req.method==='GET'){const id=u.searchParams.get('siret')||'';if(!/^\d{14}$/.test(id))return json({error:'SIRET invalide'},400);try{return json(await lookupCompany(id));}catch(e){return json({error:e.message},404);}}
 if(u.pathname==='/analyse')return json({error:'Analyse locale uniquement. Rechargez la page.'},410);
