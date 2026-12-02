@@ -22,3 +22,6 @@ Route POST /api/non-gage intégrée derrière l'authentification Basic existante
 V12.1 : intégration automatique des 744 lignes novembre/décembre à la première lecture du référentiel D1. Ajout uniquement, déduplication exacte, aucune suppression. Les imports ultérieurs restent possibles.
 
 V14 : OCR zonal expérimental, aperçu, lecture du coupon et tentative ZXing. Le format 2D brut est affiché sans interprétation non vérifiée. Tests unitaires de formats seulement ; navigateur et SIV non validés.
+
+## V15 AI
+Workers AI binding `AI`, Gemma 4, aucun modèle de secours payant. Rester sur Workers Free impérativement. Compteur D1 séparé `cg_ai_quota` : 10 tentatives par jour UTC; les campagnes existantes ne sont pas modifiées. Les images JPEG sont envoyées à Cloudflare uniquement pour lecture et ne sont pas écrites dans D1. Vérifier la conformité RGPD avant usage réel et désactiver logs de requêtes contenant les documents. Le test fournisseur réel et la qualité sur carte grise restent à valider après déploiement. La limite applicative ne garantit pas à elle seule une absence de coûts sur un compte Paid. Les anciens fichiers OCR sont conservés mais non chargés par Reprise. Le robot SIV et le moteur Vente restent inchangés.

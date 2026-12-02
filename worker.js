@@ -1,3 +1,4 @@
+import {readCG} from './cg-ai.js';
 import {obtain, Stop} from './experimental/non-gage.mjs';
 import {reprise} from './reprise-worker.js';
 import {PDFDocument, StandardFonts, rgb} from 'pdf-lib';
@@ -28,6 +29,7 @@ export default {async fetch(req,env){try{
 const u=new URL(req.url); if(!env.ACCESS_USER||!env.ACCESS_PASSWORD)return new Response('Configurer ACCESS_USER et ACCESS_PASSWORD avant utilisation.',{status:503});
 if(req.headers.get('Authorization')!=='Basic '+btoa(env.ACCESS_USER+':'+env.ACCESS_PASSWORD))return new Response('Connexion requise',{status:401,headers:{'WWW-Authenticate':'Basic realm="SELLENS", charset="UTF-8"'}});
 if(req.method==='POST'&&req.headers.get('Origin')!==u.origin)return json({error:'Origine refusée'},403);
+if(u.pathname==='/api/cg-ai'&&req.method==='POST')return await readCG(req,env);
 if(u.pathname==='/reprise'&&req.method==='POST')return await reprise(req,env);
 if(u.pathname==='/api/non-gage'){
  if(req.method!=='POST')return json({error:'Méthode refusée'},405);
