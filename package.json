@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "postinstall": "node -e \"const f=require('fs');f.mkdirSync('public/vendor',{recursive:true});for(const n of ['pdf.mjs','pdf.worker.mjs'])f.copyFileSync('node_modules/pdfjs-dist/legacy/build/'+n,'public/vendor/'+n)\""
+    "postinstall": "node -e \"const f=require('fs');f.mkdirSync('public/vendor',{recursive:true});for(const n of ['pdf.mjs','pdf.worker.mjs'])f.copyFileSync('node_modules/pdfjs-dist/legacy/build/'+n,'public/vendor/'+n)\" && node -e \"require('fs').copyFileSync('node_modules/fflate/esm/browser.js','public/vendor/fflate.mjs')\""
   },
   "dependencies": {
     "pdf-lib": "^1.17.1",

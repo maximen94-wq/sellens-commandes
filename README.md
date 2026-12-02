@@ -10,3 +10,11 @@ Les campagnes sont importées en JSON (tableau de lignes model, code, kind [rate
 
 ## Contrôles
 Syntaxe JS vérifiée, cellules du modèle vérifiées. Déploiement Cloudflare et génération réelle à tester. Excel recalcule les formules à l'ouverture. Ne pas utiliser en production avant comparaison avec les quatre dossiers de référence.
+
+## V11 — reprise (version de test)
+Déployer les fichiers du ZIP à la racine du dépôt existant, sans recréer D1 ni les secrets. Le Worker V10.2 et ses modèles de vente sont conservés. Le non-gage est désactivé (route 503), prototype isolé dans experimental/. OCR navigateur via Tesseract CDN, saisie et contrôle manuels obligatoires si extraction incomplète. Aucun envoi de photo au Worker. DA 13751*02 et cession 15776*01 (ancien modèle fourni, à remplacer par 15776*02 avant utilisation administrative). Les attestations non vérifiées et signatures restent vides. Tests de syntaxe uniquement ; déploiement, OCR réel et rendu PDF généré non validés. Ne pas utiliser en production avant contrôle.
+
+V11.1 : accessoires BDC supplementaires dans les lignes libres 24-30 de la MAD ; au-dela, erreur explicite. Non-gage toujours inactif.
+
+## V12 — robot SIV actif en test
+Route POST /api/non-gage intégrée derrière l'authentification Basic existante et le contrôle Origin. Aucun nouveau secret. Une demande par génération, sans relance automatique. Le navigateur vérifie le titre, la plaque et le VIN du PDF avant inclusion dans le ZIP. Ne déduit pas l'absence de gage. En cas d'échec, les CERFA restent téléchargeables et le lien officiel est disponible. Ne pas utiliser en production avant test SIV réel depuis Cloudflare et validation des autorisations, quotas et limites de fréquence. Cession 15776*01 héritée, à remplacer par *02. Aucun changement de D1 ni de ses imports historiques. Les archives décembre ne sont pas converties dans cette livraison.

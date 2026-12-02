@@ -1,3 +1,5 @@
+import {obtain, Stop} from './experimental/non-gage.mjs';
+import {reprise} from './reprise-worker.js';
 import {PDFDocument, StandardFonts, rgb} from 'pdf-lib';
 import {zipSync,unzipSync,strToU8,strFromU8} from 'fflate';
 const keys='client numero voie cp ville date vehicule commande reprise immat mec vin_reprise date_cg titulaire cv accessoires plaques bac club dossier roole traitement assurance carburant redevance taxe cg lib_roole lib_traitement lib_assurance vin_neuf'.split(' ');
@@ -26,6 +28,12 @@ export default {async fetch(req,env){try{
 const u=new URL(req.url); if(!env.ACCESS_USER||!env.ACCESS_PASSWORD)return new Response('Configurer ACCESS_USER et ACCESS_PASSWORD avant utilisation.',{status:503});
 if(req.headers.get('Authorization')!=='Basic '+btoa(env.ACCESS_USER+':'+env.ACCESS_PASSWORD))return new Response('Connexion requise',{status:401,headers:{'WWW-Authenticate':'Basic realm="SELLENS", charset="UTF-8"'}});
 if(req.method==='POST'&&req.headers.get('Origin')!==u.origin)return json({error:'Origine refusée'},403);
+if(u.pathname==='/reprise'&&req.method==='POST')return await reprise(req,env);
+if(u.pathname==='/api/non-gage'){
+ if(req.method!=='POST')return json({error:'Méthode refusée'},405);
+ if(!req.headers.get('Content-Type')?.startsWith('application/json'))return json({error:'JSON requis'},415);
+ try{const raw=await req.text();if(raw.length>4096)return json({error:'Demande trop longue'},413);const d=JSON.parse(raw);if(d.confirm!==true)return json({error:'Autorisation requise'},400);return await obtain(d);}catch(e){return json({error:e instanceof Stop?e.code:'ERREUR_TECHNIQUE_SIV'},e instanceof Stop?e.status:502);}
+}
 if(u.pathname==='/campaigns'){
 if(!env.DB)return json({error:'Base D1 non configurée'},503);
 if(req.method==='GET')return json((await env.DB.prepare('SELECT * FROM campaigns ORDER BY start DESC,id DESC').all()).results);
@@ -34,7 +42,7 @@ if(u.pathname==='/company'&&req.method==='GET'){const id=u.searchParams.get('sir
 if(u.pathname==='/analyse')return json({error:'Analyse locale uniquement. Rechargez la page.'},410);
 if(u.pathname==='/margin'&&req.method==='POST'){const d=await req.json();if(!d.margin||!d.client||!d.date||!d.vehicule)throw Error('Dossier marge incomplet');const val=k=>String(d[k]??'').slice(0,250);const num=k=>Number(d[k]||0);const asset=async p=>{const r=await env.ASSETS.fetch(new Request(new URL(p,u)));if(!r.ok)throw Error('Modèle indisponible');return new Uint8Array(await r.arrayBuffer())};return new Response(await makeMargin(d,asset,val,num),{headers:{'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition':'attachment; filename="Fiche_marge.xlsx"','Cache-Control':'no-store'}});}
 if(['/documents','/single'].includes(u.pathname)&&req.method==='POST'){
-const d=await req.json();const val=k=>String(d[k]??'').slice(0,250),num=k=>{const n=Number(String(d[k]??0).replace(',','.'));if(!Number.isFinite(n))throw Error('Montant invalide : '+k);return n};if(!val('client')||!val('vehicule'))return json({error:'Client et véhicule requis'},400);const hasAddress=!!(val('voie')&&/^\d{5}$/.test(val('cp'))&&val('ville'));let mandate;
+const d=await req.json();if((!d.kind||d.kind==='mandate')&&(!d.voie||!/^\d{5}$/.test(String(d.cp||''))||!d.ville)&&/^\d{14}$/.test(String(d.siret||''))&&!['82787625100048','82787625100030'].includes(String(d.siret))){try{const address=await lookupCompany(String(d.siret));for(const k of ['numero','voie','cp','ville'])if(!String(d[k]||'').trim())d[k]=address[k]||'';}catch(e){if(d.kind==='mandate')return json({error:'Adresse SIRET '+d.siret+' : '+e.message},422);}}const val=k=>String(d[k]??'').slice(0,250),num=k=>{const n=Number(String(d[k]??0).replace(',','.'));if(!Number.isFinite(n))throw Error('Montant invalide : '+k);return n};if(!val('client')||!val('vehicule'))return json({error:'Client et véhicule requis'},400);const hasAddress=!!(val('voie')&&/^\d{5}$/.test(val('cp'))&&val('ville'));let mandate;
 const asset=async p=>new Uint8Array(await (await env.ASSETS.fetch(new Request(new URL(p,u)))).arrayBuffer());if(hasAddress&&(!d.kind||d.kind==='mandate')){const pdf=await PDFDocument.load(await asset('/templates/mandat.pdf'));const page=pdf.getPages()[0],font=await pdf.embedFont(StandardFonts.Helvetica);page.drawRectangle({x:285,y:page.getHeight()-628,width:85,height:14,color:rgb(1,1,1)});
 for(const [x,y,s] of [[111,162,val('client')],[105,208,val('numero')],[199,208,val('voie')],[105,254,val('cp')],[205,254,val('ville')],[450,254,'FRANCE'],[114,299,'NOVELLIPSE'],[405,301,'8 2 7 8 7 6 2 5 1 0 0 0 4 8'],[110,369,'Immatriculation véhicule neuf'],[118,427,/^LEXUS\b/i.test(val('vehicule'))?'LEXUS':'TOYOTA'],[135,478,val('vin_neuf')]])if(s)page.drawText(s.replace(/[^\x20-\x7e\u00a0-\u00ff]/g,' '),{x,y:page.getHeight()-y,size:9,font});
 mandate=await pdf.save();}
@@ -47,6 +55,8 @@ for(const [row,k] of [[14,'accessoires'],[16,'plaques'],[17,'bac'],[18,'club'],[
  if(t===0)values['A'+row]=''; else if(val('lib_'+k))values['A'+row]=val('lib_'+k);
  if(row===19&&t===0)values.A20=''; ht+=h;ttc+=t;
 }
+const additional=d.madExtras||[];if(!Array.isArray(additional)||additional.length>7)throw Error('MAD : plus de 7 accessoires supplémentaires ; modèle à étendre, aucun document tronqué.');
+for(const [i,x] of additional.entries()){const row=24+i,t=Number(x.ttc),q=Number(x.qty);if(!String(x.label||'').trim()||!Number.isFinite(t)||!Number.isFinite(q)||q<=0)throw Error('Accessoire supplémentaire invalide');const h=round(x.exempt?t:t/1.2);values['A'+row]=String(x.label).slice(0,250)+(q!==1?' × '+q:'');values['D'+row]=h;values['F'+row]=t;ht+=h;ttc+=t;}
 let extras=0;for(const [row,k] of [[35,'carburant'],[36,'redevance'],[37,'taxe'],[39,'cg']]){const t=num(k);values['F'+row]=t===0?'':t;if(t===0)values['A'+row]='';extras+=t;}
 values.D33=round(ht);values.F33=round(ttc);values.F43=round(ttc+extras);
 for(const [c,v] of Object.entries(values))sheet=replaceCell(sheet,c,v);z[path]=strToU8(sheet);const files={'02_MAD.xlsx':zipSync(z)};if(d.kind==='mad')return new Response(files['02_MAD.xlsx']);if(mandate)files['01_Mandat.pdf']=mandate;else files['Mandat_non_genere.txt']=strToU8('Adresse complète manquante : mandat non généré.');
