@@ -1,6 +1,3 @@
-import {readCG} from './cg-ai.js';
-import {obtain, Stop} from './experimental/non-gage.mjs';
-import {reprise} from './reprise-worker.js';
 import {PDFDocument, StandardFonts, rgb} from 'pdf-lib';
 import {zipSync,unzipSync,strToU8,strFromU8} from 'fflate';
 const keys='client numero voie cp ville date vehicule commande reprise immat mec vin_reprise date_cg titulaire cv accessoires plaques bac club dossier roole traitement assurance carburant redevance taxe cg lib_roole lib_traitement lib_assurance vin_neuf'.split(' ');
@@ -29,13 +26,7 @@ export default {async fetch(req,env){try{
 const u=new URL(req.url); if(!env.ACCESS_USER||!env.ACCESS_PASSWORD)return new Response('Configurer ACCESS_USER et ACCESS_PASSWORD avant utilisation.',{status:503});
 if(req.headers.get('Authorization')!=='Basic '+btoa(env.ACCESS_USER+':'+env.ACCESS_PASSWORD))return new Response('Connexion requise',{status:401,headers:{'WWW-Authenticate':'Basic realm="SELLENS", charset="UTF-8"'}});
 if(req.method==='POST'&&req.headers.get('Origin')!==u.origin)return json({error:'Origine refusée'},403);
-if(u.pathname==='/api/cg-ai'&&req.method==='POST')return await readCG(req,env);
-if(u.pathname==='/reprise'&&req.method==='POST')return await reprise(req,env);
-if(u.pathname==='/api/non-gage'){
- if(req.method!=='POST')return json({error:'Méthode refusée'},405);
- if(!req.headers.get('Content-Type')?.startsWith('application/json'))return json({error:'JSON requis'},415);
- try{const raw=await req.text();if(raw.length>4096)return json({error:'Demande trop longue'},413);const d=JSON.parse(raw);if(d.confirm!==true)return json({error:'Autorisation requise'},400);return await obtain(d);}catch(e){return json({error:e instanceof Stop?e.code:'ERREUR_TECHNIQUE_SIV'},e instanceof Stop?e.status:502);}
-}
+if(['/api/cg-ai','/reprise','/api/non-gage'].includes(u.pathname))return json({error:'Fonction supprimée'},410);
 if(u.pathname==='/campaigns'){
 if(!env.DB)return json({error:'Base D1 non configurée'},503);
 if(req.method==='GET'){
