@@ -7,3 +7,5 @@ Deux onglets : Vente et Archives commerciales. Suppression des lecteurs CG, IA, 
 3. Tester l'URL Netlify, l'authentification, les trois téléchargements et les archives. La passerelle utilise le Worker existant ; elle n'est pas une migration complète vers Netlify. Les quotas gratuits des deux services s'appliquent.
 
 Le déploiement réel, la génération des documents et l'authentification via Netlify restent à vérifier. Les barèmes intégrés sont ceux de V15, sans nouvel audit. La MAD conserve sa limite de sept accessoires supplémentaires et signale tout dépassement.
+
+V16.3 : base V16.1 validée en ligne. EASY conditionnel non bloquant, avertissement dans la fiche et référentiel intégré en secours. Déployer public/marge.js, public/index.html et worker.js.
